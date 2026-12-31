@@ -1,7 +1,7 @@
 # Kafka Backup Operator for Strimzi
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Rust](https://img.shields.io/badge/rust-1.88%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust](https://img.shields.io/badge/rust-1.95%2B-orange.svg)](https://www.rust-lang.org)
 [![Kubernetes](https://img.shields.io/badge/kubernetes-1.27%2B-326ce5.svg)](https://kubernetes.io)
 [![Sponsor](https://img.shields.io/badge/Sponsor-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/osodevops)
 
@@ -9,7 +9,7 @@
 
 A Kubernetes operator for **Kafka backup** and disaster recovery of Strimzi-managed Apache Kafka clusters. Provides dedicated CRDs for automated Kafka backup scheduling, point-in-time recovery, and multi-cloud storage — designed for the Strimzi ecosystem.
 
-**Current release: 0.6.3** — default job image `osodevops/kafka-backup:v0.30.2`.
+**Current release: 0.6.4** — default job image `osodevops/kafka-backup:v0.32.2`.
 
 ## Sponsorship
 
@@ -193,6 +193,22 @@ spec:
   restore:
     stripOffsetHeaders: false   # true = restore header-for-header identical to the source (kafka-backup >= v0.19.0)
 ```
+
+### Creating the target topics
+
+By default a restore writes to topics that already exist, and fails when one is
+missing. To restore into a new cluster, have it create them:
+
+```yaml
+spec:
+  restore:
+    topicCreation: auto            # default: manual
+    defaultReplicationFactor: 3    # optional; the broker default when omitted
+```
+
+Topics get the partition count and the configuration recorded in the backup. If
+the Topic Operator manages the topics in the target cluster, apply the
+`KafkaTopic` resources first and keep `manual`.
 
 ### Offset headers and record fidelity
 
@@ -581,6 +597,7 @@ compiled-in default. The image a Job actually used is recorded in
 
 | Operator | Default engine | Minimum engine | Notes |
 |----------|----------------|----------------|-------|
+| 0.6.4 | v0.32.2 | v0.16.0 | Restore memory no longer grows with the number of records; correct consumer group offsets for topics restored more than once; missing target topics are named (#88); topics deleted before the restore point stay deleted |
 | 0.6.3 | v0.30.2 | v0.16.0 | Shared CLI validation exposes per-topic/partition counts and scan errors in text and JSON/PDF; existing archives remain readable |
 | 0.6.2 | v0.30.1 | v0.16.0 | Restores that create their topics wait for each new partition (fixes `ListOffsets error ... code 3`, seen on Confluent Cloud); engine adds OAuth and Schema Registry / Apicurio support, not exposed by the CRDs |
 | 0.6.1 | v0.28.1 | v0.16.0 | Correct overlap/PITR dry-run counts; validation counts visible records instead of offset spans |
@@ -823,7 +840,7 @@ service-level batch metric store rather than an operator proxy.
 
 ### Prerequisites
 
-- Rust 1.88+ (stable)
+- Rust 1.95+ (stable)
 - A Kubernetes cluster with Strimzi installed (for integration testing)
 
 ### Build from Source

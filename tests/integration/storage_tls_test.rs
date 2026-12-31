@@ -74,6 +74,8 @@ struct FakeS3 {
 }
 
 async fn fake_s3(pki: &PrivatePki) -> FakeS3 {
+    // ring lacks post-quantum key exchange; irrelevant for a local test server.
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
