@@ -17,6 +17,11 @@ use kafka_backup_operator::{server, shutdown};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // The dependencies enable two rustls crypto providers, so rustls cannot
+    // pick a default and the first TLS client would panic. Fails only when a
+    // provider is already installed, which is fine.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+
     // Logs go through a lossy non-blocking writer: with a CPU limit the tokio
     // runtime may have a single worker, and a blocking write to a backed-up
     // container stdout would freeze timers, probes, lease renewals and

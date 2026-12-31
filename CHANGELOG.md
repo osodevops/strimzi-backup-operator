@@ -2,6 +2,41 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.6.4 - 2026-12-31
+
+### Changed
+
+- Update the default job image to `osodevops/kafka-backup:v0.32.2` (was `osodevops/kafka-backup:v0.30.2`).
+  Existing archives remain readable; none has to be taken again. Update or
+  remove `spec.image` / Helm `backupJobs.image` pins to receive the changes:
+  - A restore needs a constant amount of memory. It grew with the number of
+    records until the pod was OOM-killed (kafka-backup#274).
+  - Consumer groups are no longer reset to wrong offsets after restoring a topic
+    that had itself been restored before it was backed up, and the offset
+    tracking headers are written once instead of twice (kafka-backup#286). If
+    you reset groups after such a restore, run the restore and reset again.
+  - A restore into a cluster without the topics names them and the option that
+    creates them, instead of `DescribeConfigs failed for 2/<topic>:
+    error_code=3 message=` (#88). With this operator the option is
+    `spec.restore.topicCreation: auto`.
+  - Backup and restore work with Redpanda releases that have older Kafka API
+    versions.
+  - A topic that is deleted and created again is backed up from its first
+    offset. New segments are stored under `topics/<topic>/<topic id>/`; engines
+    before 0.31.0 can restore them. **A restore no longer brings back a topic the
+    backup found deleted at or before the restore point**; set
+    `spec.pointInTime.timestamp` to a time before the deletion to restore it.
+- Offset reports (`consumerGroups.offsetReport`) hold runs of offsets instead of
+  one entry per record. Engines before 0.32.0 cannot read them.
+- Document `spec.restore.topicCreation` and `defaultReplicationFactor`.
+
+### Security
+
+- Update the dependencies, including `object_store` 0.14 and `prometheus` 0.14.
+  This resolves the open RustSec vulnerabilities, except RUSTSEC-2026-0600 in
+  `kube`: it affects the `openssl-tls` feature, which the operator does not use.
+  Building from source now needs Rust 1.95.
+
 ## 0.6.3 - 2026-11-20
 
 ### Changed
